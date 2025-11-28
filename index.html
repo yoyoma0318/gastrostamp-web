@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastro-Stamp | Global F&B Connection Platform</title>
+    <!-- Core Libraries (100% Stability) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .animate-marquee { animation: marquee 35s linear infinite; }
+        @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .gold-border { border: 1px solid #C5A059; background: linear-gradient(to right, rgba(197, 160, 89, 0.1), transparent); }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-header { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #e5e7eb; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS (Zero-Dependency: 절대 깨지지 않음) ---
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                Search: <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />,
+                Globe: <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" />,
+                TrendingUp: <path d="M23 6l-9.5 9.5-5-5L1 18" />,
+                Award: <path d="M12 15l-2 5l9-5l9 5l-2-5" />,
+                Lock: <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />,
+                ArrowRight: <path d="M5 12h14M12 5l7 7-7 7" />,
+                Menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+                X: <path d="M18 6L6 18M6 6l12 12" />,
+                MapPin: <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />,
+                Building: <path d="M6 22V4a2 2 0 012-2h8a2 2 0 012 2v18M6 12h12M6 8h12M6 16h12" />,
+                Mail: <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />,
+                CheckCircle: <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />,
+                FileText: <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />,
+                BarChart: <path d="M12 20V10M18 20V4M6 20v-6" />,
+                ShieldCheck: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+                // Clean LinkedIn Logo
+                Linkedin: <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
+            };
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name] || <circle cx="12" cy="12" r="10" />}
+                </svg>
+            );
+        };
+
+        // --- DATA ---
+        const MICHELIN_DATA = {
+            top: [
+                { name: "Mingles", stars: "3 Stars", type: "Contemporary Korean", desc: "Chef Kang Min-goo's masterpiece. The highest standard of K-Fine Dining." },
+                { name: "Jungsik", stars: "2 Stars", type: "Modern Korean", desc: "Pioneer of New Korean cuisine. Also famous in NYC." }
+            ],
+            list: [
+                { name: "KwonSookSoo", stars: "2 Stars", type: "Korean", desc: "Traditional flavors refined with modern techniques." },
+                { name: "Evett", stars: "2 Stars", type: "Innovative", desc: "Australian chef Joseph Lidgerwood's unique take on Korean ingredients." },
+                { name: "Soul", stars: "1 Star", type: "Contemporary", desc: "Innovative dishes reflecting the soul of Seoul." },
+                { name: "Mosu", stars: "3 Stars (Paused)", type: "Innovative", desc: "Currently relocating. A legend in the scene." },
+                { name: "Onjium", stars: "1 Star", type: "Traditional", desc: "Culinary institute serving historic royal recipes." }
+            ]
+        };
+
+        const BLUE_RIBBON_DATA = {
+            top: [
+                { name: "Korea House", ribbons: "3 Ribbons", type: "Royal Cuisine", desc: "Managed by Korea Heritage Agency. The standard of tradition." },
+                { name: "Byeokje Galbi", ribbons: "3 Ribbons", type: "Premium BBQ", desc: "High-end Hanwoo beef. Best for VIP business dinners." }
+            ],
+            list: [
+                { name: "Kang Minchul Restaurant", ribbons: "3 Ribbons", type: "French", desc: "Exquisite French fine dining by Chef Kang Minchul." },
+                { name: "Solbam", ribbons: "3 Ribbons", type: "Contemporary", desc: "Chef Eom Tae-jun's nature-inspired cuisine." },
+                { name: "Mitou", ribbons: "3 Ribbons", type: "Japanese", desc: "Top-tier Japanese dining using Korean seasonal ingredients." },
+                { name: "Wooraeok", ribbons: "2 Ribbons", type: "Pyongyang Naengmyeon", desc: "Historic cold noodle house. A must-visit for foodies." }
+            ]
+        };
+
+        const CHICKEN_DATA = {
+            top: [
+                { name: "BBQ Chicken", rank: "Global No.1", strength: "57 Countries. Uses Golden Olive Oil. Premium positioning." },
+                { name: "BHC Chicken", rank: "Domestic No.1", strength: "Highest sales in Korea. Famous 'Bbringkle' flavor." }
+            ],
+            list: [
+                { name: "Kyochon Chicken", rank: "No.3", strength: "Original Soy Garlic flavor leader. Strong loyal fanbase." },
+                { name: "Pelicana", rank: "No.4", strength: "The origin of Seasoned Chicken (Yangnyeom). Strong in NA." },
+                { name: "Goobne", rank: "No.5", strength: "No.1 Oven-roasted healthy chicken." },
+                { name: "Puradak", rank: "Rising Star", strength: "Luxury packaging & premium oven-fried hybrid." },
+                { name: "60 Chicken", rank: "Viral", strength: "Marketing focused on clean oil (60 birds per oil)." }
+            ]
+        };
+
+        const NEWS_DATA = [
+            { id: 1, title: "NVIDIA CEO Jensen Huang's 'Chimaek' Meeting at Kkanbu", summary: "Why did the tech giant choose Kkanbu? Analyze the brand's potential and franchise conditions immediately.", source: "Market Focus", date: "2024-11-20", type: "actionable", image: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=800", brandId: 5 },
+            { id: 2, title: "Jollibee Acquires Compose Coffee (Valuation Analysis)", summary: "Deep dive into the $340M deal. What this means for low-cost coffee franchises in SEA.", source: "Gastro-Stamp Insight", date: "2024-07-05", type: "premium", isLocked: true, image: "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&q=80&w=800" },
+            { id: 3, title: "Chipotle Confirms First Seoul Location in Gangnam", summary: "Global Mexican grill enters the fiercest battlefield. Strategy analysis vs. local competitors.", source: "Global F&B", date: "2025-01-10", type: "standard", image: "https://images.unsplash.com/photo-1563503674-a342a17a7e3a?auto=format&fit=crop&q=80&w=800" }
+        ];
+
+        const BRANDS_DB = [
+            { id: 1, name: "BBQ Chicken", category: "Chicken", tier: "S-Tier", countries: "57 Countries", desc: "Global No.1 K-Chicken. Premium Olive Oil concept.", img: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&q=80&w=600" },
+            { id: 2, name: "Bonchon", category: "Chicken", tier: "S-Tier", countries: "USA, SEA", desc: "The pioneer of K-Chicken in the US. Casual Dining model.", img: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&q=80&w=600" },
+            { id: 3, name: "Dookki", category: "K-Food", tier: "S-Tier", countries: "Vietnam, Thailand", desc: "Viral Topokki Buffet. High margin, low labor cost.", img: "https://images.unsplash.com/photo-1583541575850-23f2b4850dc7?auto=format&fit=crop&q=80&w=600" },
+            { id: 4, name: "Gopizza", category: "Pizza", tier: "A-Tier", countries: "India, SG", desc: "Tech-enabled 1-person pizza. Backed by CP Group.", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&q=80&w=600" },
+            { id: 5, name: "Kkanbu Chicken", category: "Chicken", tier: "A-Tier", countries: "Philippines", desc: "Premium electric roasted chicken. Famous from Squid Game & Nvidia.", img: "https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&q=80&w=600" },
+            { id: 6, name: "Mom's Touch", category: "Burger", tier: "S-Tier", countries: "USA, Japan", desc: "Cost-effective chicken burgers. Massive domestic presence.", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&q=80&w=600" },
+        ];
+
+        const EXPERTS_REPORTS = [
+            { id: 1, title: "Why Most Foreign Franchises Fail in Indonesia", author: "Mark Kim", role: "CEO, M Table", tag: "Strategy", img: "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&q=80&w=800" },
+            { id: 2, title: "Menu Engineering: Boosting Profits by 15%", author: "Gastro-Lab", role: "Research Team", tag: "Operations", img: "https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?auto=format&fit=crop&q=80&w=800" },
+            { id: 3, title: "The Truth About Master Franchise Fees in 2025", author: "Legal Team", role: "Advisory", tag: "Legal", img: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&q=80&w=800" }
+        ];
+
+        // --- COMPONENTS ---
+
+        const Navigation = ({ setCurrentPage, currentPage }) => (
+            <nav className="sticky top-0 z-50 glass-header">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="flex justify-between h-16 items-center">
+                        <div className="flex items-center cursor-pointer group" onClick={() => setCurrentPage('home')}>
+                            <div className="h-10 w-auto mr-2 overflow-hidden rounded">
+                                {/* LOGO: Upload your file as 'LOGO2.jpg' */}
+                                <img src="LOGO2.jpg" alt="GastroStamp" className="h-full w-auto object-contain" onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.style.display = 'none';
+                                    document.getElementById('fallback-logo').style.display = 'flex';
+                                }} />
+                                <div id="fallback-logo" className="hidden flex items-center text-red-700">
+                                    <Icon name="Award" size={28} />
+                                </div>
+                            </div>
+                            <span className="font-extrabold text-xl tracking-tight text-gray-900" style={{fontFamily: "'Plus Jakarta Sans', sans-serif"}}>
+                                GASTRO<span className="text-red-700">STAMP</span>
+                            </span>
+                        </div>
+                        <div className="hidden md:flex space-x-8">
+                            {['Home', 'Brand Discovery', 'Expert Insights', 'Consulting'].map((item) => {
+                                const slug = item.toLowerCase().replace(' ', '-');
+                                return (
+                                    <button 
+                                        key={item}
+                                        onClick={() => setCurrentPage(slug)}
+                                        className={`text-sm font-bold transition-colors ${
+                                            currentPage === slug 
+                                            ? 'text-red-700' 
+                                            : 'text-gray-500 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        {item}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="flex items-center space-x-3">
+                            <button className="bg-slate-900 text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-slate-800 transition-all shadow-md">
+                                Partner Login
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        const ListModal = ({ title, data, onClose }) => (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden max-h-[85vh] flex flex-col fade-in">
+                    <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <h3 className="text-xl font-bold text-gray-900 flex items-center">
+                            <span className="mr-2 text-red-600"><Icon name="Award" size={20}/></span> {title}
+                        </h3>
+                        <button onClick={onClose}><Icon name="X" className="text-gray-400 hover:text-gray-900" /></button>
+                    </div>
+                    <div className="overflow-y-auto p-4 space-y-6">
+                        <div>
+                            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Top Recommendations</h4>
+                            <div className="space-y-3">
+                                {data.top.map((item, i) => (
+                                    <div key={i} className="gold-border bg-yellow-50/30 p-4 rounded-lg">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <h4 className="font-bold text-gray-900">{item.name}</h4>
+                                            <span className="text-xs font-bold text-yellow-700 bg-yellow-100 px-2 py-1 rounded">{item.stars || item.ribbons || item.rank}</span>
+                                        </div>
+                                        <p className="text-xs font-bold text-yellow-600 mb-1">{item.type || "Global Leader"}</p>
+                                        <p className="text-sm text-gray-700 leading-snug">{item.desc || item.strength}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 border-t pt-4">Full List</h4>
+                            <div className="space-y-2">
+                                {data.list.map((item, i) => (
+                                    <div key={i} className="p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+                                        <div className="flex justify-between items-center mb-1">
+                                            <h4 className="font-bold text-gray-900 text-sm">{item.name}</h4>
+                                            <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{item.stars || item.ribbons || item.rank}</span>
+                                        </div>
+                                        <p className="text-xs text-gray-500 leading-snug">{item.desc || item.strength}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="p-4 bg-gray-50 border-t border-gray-100 text-center">
+                        <button onClick={onClose} className="w-full bg-slate-900 text-white py-3 rounded-lg text-sm font-bold hover:bg-slate-800">Close</button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const BriTool = () => {
+            const [step, setStep] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [loading, setLoading] = useState(false);
+            const handleAnswer = () => {
+                if (step < 2) setStep(step + 1);
+                else { setLoading(true); setTimeout(() => { setLoading(false); setShowResult(true); }, 1500); }
+            };
+            const reset = () => { setStep(0); setShowResult(false); };
+
+            return (
+                <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 relative overflow-hidden h-full flex flex-col justify-center">
+                    {!showResult && !loading && (
+                        <div className="fade-in">
+                            <div className="flex items-center gap-2 mb-4 text-red-600 font-bold text-xs uppercase tracking-wider"><Icon name="BarChart" size={16} /> Professional Diagnostic</div>
+                            <h3 className="text-2xl font-bold text-gray-900 mb-2">Brand Readiness Index</h3>
+                            <p className="text-gray-500 text-sm mb-6">Find the perfect K-Brand match based on your capital and market.</p>
+                            <div className="w-full bg-gray-100 h-1.5 rounded-full mb-6"><div className="bg-red-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${((step + 1) / 3) * 100}%` }}></div></div>
+                            <h4 className="text-lg font-bold text-gray-900 mb-4 h-12">{["Primary Investment Goal?", "Available Liquid Capital?", "Target Market?"][step]}</h4>
+                            <div className="space-y-3">
+                                {["Stable Cash Flow", "Aggressive Growth", "Portfolio Diversification"].map((opt, i) => (
+                                    <button key={i} onClick={handleAnswer} className="w-full text-left px-5 py-3 rounded-lg border border-gray-200 hover:border-red-500 hover:bg-red-50 transition-all text-sm font-medium text-gray-700 flex justify-between items-center group">{opt}<span className="opacity-0 group-hover:opacity-100 text-red-500"><Icon name="ArrowRight" size={16} /></span></button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    {loading && <div className="text-center py-10 fade-in"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div><h4 className="text-lg font-bold text-gray-900">Analyzing Market Data...</h4></div>}
+                    {showResult && <div className="text-center fade-in"><div className="inline-block p-3 bg-green-100 text-green-700 rounded-full mb-4"><Icon name="CheckCircle" size={32} /></div><h4 className="text-xl font-bold text-gray-900 mb-2">Analysis Complete</h4><div className="bg-slate-50 p-4 rounded-xl mb-6 border border-slate-200 text-left"><p className="text-xs text-gray-500 uppercase font-bold mb-1">Recommended Category</p><p className="text-lg font-bold text-slate-900 mb-2">Premium K-Chicken & Pub</p><p className="text-xs text-gray-600 leading-relaxed">Based on your capital and market choice, high-margin alcohol sales combined with premium chicken offer the best ROI stability.</p></div><button className="w-full bg-red-600 text-white py-3 rounded-lg font-bold hover:bg-red-700 shadow-lg transition-all">View Matched Brands</button><button onClick={reset} className="mt-4 text-gray-400 text-xs underline hover:text-gray-600">Retake Test</button></div>}
+                </div>
+            );
+        };
+
+        const Hero = ({ setCurrentPage }) => (
+            <div className="relative bg-slate-900 text-white overflow-hidden pb-12">
+                <div className="absolute inset-0">
+                    <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80&w=2000" className="w-full h-full object-cover opacity-20" alt="Background" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-900/80 to-transparent"></div>
+                </div>
+                <div className="relative z-20 bg-red-800 border-b border-red-900 shadow-md">
+                    <div className="max-w-7xl mx-auto px-4 py-3 flex items-center">
+                        <span className="bg-white text-red-800 text-xs font-black px-2 py-1 rounded mr-4 uppercase tracking-widest flex-shrink-0 shadow-sm">Breaking</span>
+                        <div className="overflow-hidden flex-1 relative h-6"><div className="animate-marquee whitespace-nowrap text-sm font-semibold text-white absolute pt-0.5">[Market News] NVIDIA CEO Jensen Huang visits Kkanbu Chicken • Jollibee Group acquires Compose Coffee for $340M • Mom's Touch hits record sales in Japan • Taco Bell launches new Korea flagship</div></div>
+                    </div>
+                </div>
+                <div className="max-w-7xl mx-auto px-4 pt-12 md:pt-20 relative z-10 flex flex-col md:flex-row gap-12">
+                    <div className="md:w-3/5">
+                        <div className="inline-flex items-center bg-yellow-500/20 border border-yellow-500/30 rounded-full px-4 py-1.5 text-xs font-bold mb-6 text-yellow-400 uppercase tracking-wide"><Icon name="Award" size={14} className="mr-2" /> No.1 Platform for K-Food Expansion</div>
+                        <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 leading-tight">Make Global Growth <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-400">Simple as a Stamp</span></h1>
+                        <p className="text-lg text-slate-300 mb-8 max-w-xl leading-relaxed">Connect with verified K-Restaurant partners. Access exclusive financial data, expert insights, and master franchise opportunities.</p>
+                        <div className="grid grid-cols-3 gap-4 mb-8">
+                            <div onClick={() => window.setListModal('chicken')} className="bg-orange-600 p-4 rounded-xl shadow-lg cursor-pointer hover:scale-105 transition-transform opacity-90 hover:opacity-100"><h3 className="font-bold text-sm md:text-lg mb-1">Top 10 K-Chicken</h3><p className="text-white/70 text-xs">2024 Global Ranking</p></div>
+                            <div onClick={() => window.setListModal('michelin')} className="bg-red-700 p-4 rounded-xl shadow-lg cursor-pointer hover:scale-105 transition-transform opacity-90 hover:opacity-100"><h3 className="font-bold text-sm md:text-lg mb-1">Michelin Guide</h3><p className="text-white/70 text-xs">Seoul 2025 List</p></div>
+                            <div onClick={() => window.setListModal('blueribbon')} className="bg-blue-600 p-4 rounded-xl shadow-lg cursor-pointer hover:scale-105 transition-transform opacity-90 hover:opacity-100"><h3 className="font-bold text-sm md:text-lg mb-1">Blue Ribbon</h3><p className="text-white/70 text-xs">Korea's Best</p></div>
+                        </div>
+                    </div>
+                    <div className="md:w-2/5 w-full"><BriTool /></div>
+                </div>
+            </div>
+        );
+
+        const NewsSection = ({ setCurrentPage }) => (
+            <div className="py-20 bg-white">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="flex justify-between items-end mb-10">
+                        <div><h2 className="text-3xl font-bold text-gray-900">Market Intelligence</h2><p className="mt-2 text-gray-600">Latest M&A news, global openings, and risk alerts.</p></div>
+                        <button onClick={() => setCurrentPage('expert-insights')} className="text-red-600 font-bold hover:underline flex items-center">View All Insights <Icon name="ArrowRight" size={16} className="ml-1"/></button>
+                    </div>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {NEWS_DATA.map((news) => (
+                            <div key={news.id} className="group relative bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-xl transition-all duration-300">
+                                <div className="h-48 overflow-hidden relative">
+                                    <img src={news.image} alt={news.title} className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${news.isLocked ? 'blur-sm' : ''}`} />
+                                    {news.isLocked && <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white"><div className="bg-red-600 p-2 rounded-full mb-2"><Icon name="Lock" size={20} /></div><span className="font-bold text-sm">Premium Report</span></div>}
+                                    {news.type === 'actionable' && <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur text-red-600 px-3 py-1 text-xs font-bold rounded-full shadow-sm flex items-center animate-bounce"><Icon name="TrendingUp" size={12} className="mr-1" /> Compare Conditions</div>}
+                                </div>
+                                <div className="p-6">
+                                    <div className="flex justify-between items-center mb-3"><span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">{news.source}</span><span className="text-xs text-gray-400">{news.date}</span></div>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-2 leading-snug group-hover:text-red-600 transition-colors">{news.title}</h3>
+                                    <p className="text-sm text-gray-600 line-clamp-2">{news.summary}</p>
+                                    {news.type === 'actionable' && <button onClick={() => alert("Redirecting to Kkanbu vs Competitors comparison chart...")} className="mt-4 w-full bg-slate-900 text-white text-xs font-bold py-2 rounded flex items-center justify-center hover:bg-slate-700 transition-colors">Analyze Franchise Terms <Icon name="ArrowRight" size={12} className="ml-1" /></button>}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const BrandDiscovery = () => (
+            <div className="bg-slate-50 py-20 min-h-screen">
+                <div className="max-w-7xl mx-auto px-4">
+                    <h2 className="text-3xl font-bold text-gray-900 mb-8">Verified K-Brand List</h2>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {BRANDS_DB.map(brand => (
+                            <div key={brand.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-all group">
+                                <div className="h-48 overflow-hidden relative"><img src={brand.img} className="w-full h-full object-cover group-hover:scale-105 transition-transform" /><div className="absolute top-3 left-3 bg-white/90 px-2 py-1 rounded text-xs font-bold shadow">{brand.tier}</div></div>
+                                <div className="p-5">
+                                    <div className="flex justify-between mb-2"><h3 className="font-bold text-lg">{brand.name}</h3><span className="text-xs bg-gray-100 px-2 py-1 rounded flex items-center"><Icon name="Globe" size={12} className="mr-1"/> {brand.countries}</span></div>
+                                    <p className="text-sm text-gray-500 mb-4">{brand.desc}</p>
+                                    <button className="w-full border border-gray-300 text-gray-700 font-bold py-2 rounded hover:bg-gray-50 text-sm transition-colors">View Franchise Data</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const Consulting = () => (
+            <div className="min-h-screen bg-white">
+                <div className="bg-slate-900 text-white py-24 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-red-900/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                    <div className="max-w-5xl mx-auto px-4 flex flex-col md:flex-row items-center gap-12 relative z-10">
+                        <div className="md:w-1/3 text-center">
+                            <div className="w-48 h-48 rounded-full mx-auto mb-6 border-4 border-red-600 overflow-hidden relative shadow-2xl bg-white group">
+                                {/* PROFILE PIC: Save your photo as 'profile.jpg' in the folder */}
+                                <img src="profile.jpg" className="w-full h-full object-cover transition-all duration-500" alt="Mark Kim" onError={(e) => {
+                                    e.target.src = "https://images.unsplash.com/photo-1560250097-0b9358e11e2f?auto=format&fit=crop&q=80&w=400"; // Fallback if no file
+                                }} />
+                            </div>
+                            <h1 className="text-3xl font-bold mb-1">Mark Kim</h1>
+                            <p className="text-red-500 font-medium tracking-wide mb-4">Global F&B Executive (Ex-CFO/CEO)</p>
+                            <div className="flex justify-center gap-3">
+                                <a href="mailto:mark.kim@mtableinnovation.com" className="bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors"><Icon name="Mail" size={20}/></a>
+                                <a href="https://www.linkedin.com/in/mark-kim-mtableinnovation/" target="_blank" className="bg-[#0077B5] hover:bg-[#005582] p-2 rounded-full transition-colors"><Icon name="Linkedin" size={20} className="text-white"/></a>
+                            </div>
+                        </div>
+                        <div className="md:w-2/3">
+                            <h2 className="text-2xl font-bold mb-6 border-l-4 border-red-600 pl-4">18+ Years in Value Chain & Food-Tech</h2>
+                            <p className="text-gray-300 leading-relaxed mb-8 text-lg">"I don't just connect partners; I design sustainable business models. From <strong>CJ Foodville</strong>'s SCM to <strong>Bonchon</strong>'s global expansion and <strong>Gopizza</strong>'s tech innovation, I offer the structural discipline of a conglomerate combined with the agile methodology of a tech founder."</p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="bg-white/5 p-4 rounded-lg border border-white/10"><h4 className="text-red-400 font-bold text-sm mb-1">CJ Foodville (10+ Yrs)</h4><p className="text-xs text-gray-400">CFO/GM Indonesia • SCM Strategy</p></div>
+                                <div className="bg-white/5 p-4 rounded-lg border border-white/10"><h4 className="text-red-400 font-bold text-sm mb-1">Bonchon Global</h4><p className="text-xs text-gray-400">Vietnam Entry & Global Ops Standard</p></div>
+                                <div className="bg-white/5 p-4 rounded-lg border border-white/10"><h4 className="text-red-400 font-bold text-sm mb-1">Gopizza (Series-D)</h4><p className="text-xs text-gray-400">VP of Strategy • Food-Tech Scaleup</p></div>
+                                <div className="bg-white/5 p-4 rounded-lg border border-white/10"><h4 className="text-red-400 font-bold text-sm mb-1">Education</h4><p className="text-xs text-gray-400">Global MBA (Sejong-Syracuse)</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div className="py-20 max-w-3xl mx-auto px-4">
+                    <div className="text-center mb-10"><div className="inline-block bg-slate-900 text-white px-3 py-1 rounded-full text-xs font-bold mb-4">Direct Channel</div><h2 className="text-3xl font-bold text-gray-900 mb-4">Priority Meeting Request</h2><p className="text-gray-600">Schedule a 30-minute discovery call with Mark Kim.</p></div>
+                    <form className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 space-y-5">
+                        <div className="grid grid-cols-2 gap-5"><div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">Name</label><input type="text" className="w-full bg-gray-50 border border-gray-200 rounded p-3 text-sm" placeholder="John Doe" /></div><div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">Company</label><input type="text" className="w-full bg-gray-50 border border-gray-200 rounded p-3 text-sm" placeholder="Company Name" /></div></div>
+                        <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">Email</label><input type="email" className="w-full bg-gray-50 border border-gray-200 rounded p-3 text-sm" placeholder="john@company.com" /></div>
+                        <button type="button" onClick={()=>alert("Request Sent! We will contact you at mark.kim@mtableinnovation.com")} className="w-full bg-red-600 text-white font-bold py-4 rounded-lg hover:bg-red-700 transition-colors shadow-lg">Submit Request</button>
+                    </form>
+                </div>
+            </div>
+        );
+
+        const ExpertInsights = () => (
+            <div className="bg-white py-20 min-h-screen">
+                <div className="max-w-7xl mx-auto px-4">
+                    <h2 className="text-4xl font-bold mb-4">Expert Insights & Reports</h2>
+                    <p className="text-gray-600 mb-12 max-w-2xl">Access our proprietary research on the K-Food landscape.</p>
+                    <div className="grid gap-8">
+                        {EXPERTS_REPORTS.map((report) => (
+                            <div key={report.id} className="flex flex-col md:flex-row bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-all">
+                                <div className="md:w-72 relative h-48 md:h-auto"><img src={report.img} className="w-full h-full object-cover" /></div>
+                                <div className="p-6 flex-1 flex flex-col justify-center">
+                                    <div className="flex items-center gap-2 mb-2"><span className="text-xs font-bold bg-red-50 text-red-600 px-2 py-1 rounded">{report.tag}</span><span className="text-xs text-gray-400">PDF Report</span></div>
+                                    <h3 className="text-xl font-bold mb-2 hover:text-red-600 cursor-pointer">{report.title}</h3>
+                                    <p className="text-sm text-gray-500 mb-4">Authored by {report.author} ({report.role})</p>
+                                    <div className="flex items-center gap-4"><button className="text-sm font-bold text-slate-900 border-b-2 border-slate-900 hover:text-red-600">Read Summary</button><button className="text-sm font-bold text-slate-400 flex items-center hover:text-slate-600"><Icon name="Lock" size={12} className="mr-1"/> Unlock Full Report</button></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [currentPage, setCurrentPage] = useState('home');
+            const [listModalType, setListModalType] = useState(null);
+            useEffect(() => { window.setListModal = setListModalType; }, []);
+            const renderModal = () => {
+                if (!listModalType) return null;
+                let data = { top: [], list: [] };
+                let title = "";
+                if (listModalType === 'chicken') { title = "Top 10 K-Chicken 2024"; data = CHICKEN_DATA; }
+                if (listModalType === 'michelin') { title = "Michelin Guide Seoul 2025"; data = MICHELIN_DATA; }
+                if (listModalType === 'blueribbon') { title = "Blue Ribbon Survey 2025"; data = BLUE_RIBBON_DATA; }
+                return <ListModal title={title} data={data} onClose={() => setListModalType(null)} />;
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans">
+                    <Navigation setCurrentPage={setCurrentPage} currentPage={currentPage} />
+                    <main className="flex-grow">
+                        {currentPage === 'home' && (
+                            <>
+                                <Hero setCurrentPage={setCurrentPage} />
+                                <NewsSection setCurrentPage={setCurrentPage} />
+                                <div className="bg-slate-50 py-20 text-center">
+                                    <h3 className="text-2xl font-bold text-gray-400 mb-8">Trusted Partners</h3>
+                                    <div className="flex justify-center gap-8 opacity-50 grayscale hover:grayscale-0 transition-all">
+                                        <span className="text-xl font-black">CJ GROUP</span><span className="text-xl font-black">LOTTE GRS</span><span className="text-xl font-black">CP GROUP</span><span className="text-xl font-black">JOLLIBEE</span>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                        {currentPage === 'brand-discovery' && <BrandDiscovery />}
+                        {currentPage === 'expert-insights' && <ExpertInsights />}
+                        {currentPage === 'consulting' && <Consulting />}
+                    </main>
+                    {renderModal()}
+                    <footer className="bg-slate-950 text-slate-400 py-16">
+                        <div className="max-w-7xl mx-auto px-4 grid md:grid-cols-4 gap-12">
+                            <div className="col-span-1 md:col-span-2">
+                                <div className="flex items-center text-white mb-6">
+                                    <span className="font-extrabold text-xl tracking-tight" style={{fontFamily: "'Plus Jakarta Sans', sans-serif"}}>GASTRO<span className="text-red-700">STAMP</span></span>
+                                </div>
+                                <p className="text-sm leading-relaxed mb-6 max-w-sm">Data-driven consultancy platform for cross-border F&B expansion.</p>
+                            </div>
+                            <div><h4 className="text-white font-bold mb-4">Platform</h4><ul className="space-y-2 text-sm"><li><button onClick={()=>setCurrentPage('brand-discovery')} className="hover:text-white">Brand List</button></li><li><button onClick={()=>setCurrentPage('expert-insights')} className="hover:text-white">Reports</button></li></ul></div>
+                            <div><h4 className="text-white font-bold mb-4">Contact</h4><ul className="space-y-2 text-sm"><li className="flex items-center"><Icon name="Mail" size={14} className="mr-2"/> partner@gastrostamps.com</li><li className="flex items-center"><Icon name="MapPin" size={14} className="mr-2"/> Gangnam-gu, Seoul, Korea</li></ul></div>
+                        </div>
+                        <div className="max-w-7xl mx-auto px-4 mt-12 pt-8 border-t border-slate-800 text-center text-xs text-slate-600">&copy; 2025 M Table Innovation. All rights reserved.</div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
